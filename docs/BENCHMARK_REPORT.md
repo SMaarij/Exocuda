@@ -1285,3 +1285,26 @@ The 7B's token is the 0.5B's first choice 72% of the time on open text, and in i
 Near the optimum, throughput barely changes with the drafting rule, and the draft's probabilities
 already predict acceptance. The gap between top 1 and top 4 is also not a learnable token habit. Large
 gains on open text therefore need new information about what the 7B will say.
+
+## Addendum 29 — the cost-model comparison, live: measured table 1.83x vs affine 1.58x vs flat 1.44x, 2026-11-30
+
+The replay in FINDINGS.md compared draft-length policies that plan with the measured verify-cost table,
+an affine fit to it, or a flat cost. This is the same comparison live. The modes are
+`scripts/benchmark_acceleration.py` options `costauto`, `costaffine` and `costflat`. Each runs the
+shipped cost-aware policy, and only the cost model it plans with changes; verification costs what it
+costs. The setup was qwen2.5-coder 7B Q4_K_M with the qwen2.5 0.5B draft, k=16, 12 prompts, and 2
+interleaved rounds with a greedy check on every token (`cost_model_race.json`):
+
+| plans with | grounded | open | all | rounds (all) | greedy check |
+|---|---:|---:|---:|---|---|
+| measured table (shipped) | **2.33x** | **1.30x** | **1.83x** | 1.88, 1.79 | 0 violations |
+| affine fit | 1.96x | 1.17x | 1.58x | 1.60, 1.55 | 0 violations |
+| flat (GPU-like) | 1.84x | 1.02x | 1.44x | 1.39, 1.49 | 0 violations |
+
+Planning with the measured table beats the affine fit by 19% on grounded prompts, 11% on open-ended ones
+and 16% overall. It wins in both rounds and on every one of the 12 prompts. The replay predicted
++14.9% and +13.4%. Outputs that were not identical are near-ties within the measured noise, as in earlier
+addenda.
+
+The absolute speed-ups are higher than in Addendum 17 (1.58x) because the laptop was idle and cool:
+plain decoding ran at 3.9 tok/s against about 3.6. Compare modes within one run.
