@@ -39,6 +39,10 @@ measured table. Exact replay compares cost models (`scripts/analysis/cost_shape_
 The measured table beats the affine model by 15% on code and 13% on open-ended text. It is measured
 once per model, thread count, CPU and llama.cpp version, takes about 25 s, and is cached.
 
+Live, in one interleaved run with a greedy check on every token (Add. 29), the measured table gives
+1.83x, the affine fit 1.58x and flat 1.44x. That is +16% over affine overall (+19% grounded, +11%
+open-ended), and the measured table wins on all 6 prompts in both rounds.
+
 **2. On this laptop the 7B is limited by memory and unpacking work together, not by bandwidth alone.**
 It reads about 15.6 GB/s.
 - Q3_K_S reads 25% fewer bytes than Q4_K_M and decodes no faster; IQ4_XS is smaller and slower.
