@@ -1292,7 +1292,7 @@ The replay in FINDINGS.md compared draft-length policies that plan with the meas
 an affine fit to it, or a flat cost. This is the same comparison live. The modes are
 `scripts/benchmark_acceleration.py` options `costauto`, `costaffine` and `costflat`. Each runs the
 shipped cost-aware policy, and only the cost model it plans with changes; verification costs what it
-costs. The setup was qwen2.5-coder 7B Q4_K_M with the qwen2.5 0.5B draft, k=16, 12 prompts, and 2
+costs. The setup was qwen2.5-coder 7B Q4_K_M with the qwen2.5 0.5B draft, k=16, 6 prompts (3 grounded, 3 open-ended), and 2
 interleaved rounds with a greedy check on every token (`cost_model_race.json`):
 
 | plans with | grounded | open | all | rounds (all) | greedy check |
@@ -1302,7 +1302,7 @@ interleaved rounds with a greedy check on every token (`cost_model_race.json`):
 | flat (GPU-like) | 1.84x | 1.02x | 1.44x | 1.39, 1.49 | 0 violations |
 
 Planning with the measured table beats the affine fit by 19% on grounded prompts, 11% on open-ended ones
-and 16% overall. It wins in both rounds and on every one of the 12 prompts. The replay predicted
+and 16% overall. It wins on all 6 prompts in both rounds. The replay predicted
 +14.9% and +13.4%. Outputs that were not identical are near-ties within the measured noise, as in earlier
 addenda.
 
