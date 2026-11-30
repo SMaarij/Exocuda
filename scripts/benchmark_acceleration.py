@@ -72,6 +72,24 @@ PROMPTS = [
 MODES = ("none", "prompt_lookup", "draft_model")
 
 
+MEASURED_COSTS = Path(__file__).resolve().parents[1] / "docs" / "benchmark" / "verify_costs_laptop.json"
+
+
+def smooth_cost_model(kind: str, path: Path = MEASURED_COSTS) -> list[float]:
+    """The measured verify-cost table (index = tokens verified, index 0 unused) replaced by an
+    affine least-squares fit normalized so one token costs 1 ("affine"), or by 1.0 everywhere
+    ("flat"). Same construction as scripts/analysis/cost_shape_replay.py."""
+    import numpy as np
+
+    true = [float(x) for x in json.loads(path.read_text())["costs"]]
+    if kind == "flat":
+        return [0.0] + [1.0] * (len(true) - 1)
+    xs = np.arange(1, len(true))
+    a, b = np.polyfit(xs, np.asarray(true[1:]), 1)
+    affine = [float(a * x + b) for x in xs]
+    return [0.0] + [v / affine[0] for v in affine]
+
+
 def parse_mode(spec: str, draft_tokens: int, lookup_tokens: int) -> tuple[str, dict]:
     """'draft_model', 'draft_model:k=2', 'draft_model:adaptive', 'draft_model:adaptive:pause=0', 'draft_model:pmin=0.75:k=16',
     'draft_model:draft=qwen2.5@0.5b-instruct', 'prompt_lookup:k=3' -> (runner mode, LlamaCppRunner settings). Unspecified settings use
@@ -97,6 +115,11 @@ def parse_mode(spec: str, draft_tokens: int, lookup_tokens: int) -> tuple[str, d
             from cascade_local.engine.execution.llamacpp_runner import CPU_VERIFY_COSTS
 
             settings["draft_verify_costs"] = CPU_VERIFY_COSTS
+        elif option in ("costaffine", "costflat"):
+            # Cost-aware, but planning with a smooth model of the measured table instead of the table
+            # itself (the paper's live check of the replay): an affine fit, normalized so one token
+            # costs 1, or a flat cost (every length one step). Verification still costs what it costs.
+            settings["draft_verify_costs"] = smooth_cost_model(option[4:])
         elif option.startswith("threads="):  # decode threads for the target and draft (default: physical cores)
             settings["n_threads"] = int(option[8:])
         elif option.startswith("pmin="):
